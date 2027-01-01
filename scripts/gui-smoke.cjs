@@ -114,6 +114,16 @@ app.whenReady().then(async () => {
   await sleep(100);
   assert.equal(fs.readFileSync(saveFile, "utf8"), fs.readFileSync(textFile, "utf8"));
 
+  // 메모장이 저장하는 CP949와 UTF-8 BOM 파일을 깨짐이나 추가 글자 없이 연다.
+  for (const bytes of [Buffer.from("b0a1b3aab4d98141", "hex"), Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("가나다갂")])]) {
+    fs.writeFileSync(textFile, bytes);
+    await evaluate("document.getElementById('btnOpen').click()");
+    await waitFor("document.getElementById('inputText').value === '가나다갂'");
+    assert.equal(await evaluate("document.getElementById('countDisplay').textContent"), "4/1000(글자 수, 공백포함)");
+    await evaluate("document.getElementById('btnClear').click()");
+    await waitFor("document.getElementById('inputText').value === ''");
+  }
+
   // textarea가 정규화한 Windows/구형 Mac 줄바꿈도 열기 직후에는 미저장이 아니다.
   for (const newline of ["\r\n", "\r", "\n"]) {
     fs.writeFileSync(textFile, `첫째 줄${newline}둘째 줄${newline}`);
