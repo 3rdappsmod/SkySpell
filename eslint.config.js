@@ -9,7 +9,7 @@ module.exports = [
       sourceType: "commonjs",
       globals: Object.fromEntries([
         "window", "document", "globalThis", "fetch", "AbortSignal", "AbortController", "URL", "URLSearchParams",
-        "setTimeout", "clearTimeout", "console", "process", "Buffer", "__dirname"
+        "setTimeout", "clearTimeout", "TextDecoder", "console", "process", "Buffer", "__dirname"
       ].map((name) => [name, "readonly"]))
     },
     rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^_" }] }

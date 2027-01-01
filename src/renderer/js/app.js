@@ -50,6 +50,12 @@
     if (kind) els.statusLine.classList.add(kind);
   }
 
+  // 메인 프로세스의 오류에는 IPC 채널 이름이 앞에 붙으므로 사용자에게 보일 부분만 남긴다.
+  function showError(error) {
+    const message = error.message || String(error);
+    setStatus(message.replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, ""), "error");
+  }
+
   // ---------- 글자수 세기 ----------
 
   function refreshCharCount() {
@@ -112,12 +118,12 @@
       // textarea는 CRLF/CR을 LF로 바꾸므로 화면의 값을 저장 기준으로 삼는다.
       state.savedText = els.inputText.value;
       invalidateResult();
-    } catch (error) { setStatus(error.message, "error"); }
+    } catch (error) { showError(error); }
     finally { state.documentBusy = false; els.inputText.disabled = false; }
   }
 
   function invalidateResult() {
-    if (state.checking) window.skyspell.cancelSpelling().catch((error) => setStatus(error.message, "error"));
+    if (state.checking) window.skyspell.cancelSpelling().catch(showError);
     state.revision++;
     state.correctedText = "";
     els.btnApply.disabled = true;
@@ -225,7 +231,7 @@
   });
   els.btnCancel.addEventListener("click", () => {
     state.revision++;
-    window.skyspell.cancelSpelling().catch((error) => setStatus(error.message, "error"));
+    window.skyspell.cancelSpelling().catch(showError);
     setStatus("검사를 취소했습니다.");
   });
 
@@ -244,8 +250,10 @@
       showToast(window.SkySpellI18n.t("nothingToCopy"));
       return;
     }
-    await window.skyspell.writeClipboard(text);
-    showToast(window.SkySpellI18n.t("copiedToClipboard"));
+    try {
+      await window.skyspell.writeClipboard(text);
+      showToast(window.SkySpellI18n.t("copiedToClipboard"));
+    } catch (error) { showError(error); }
   });
 
   els.btnClear.addEventListener("click", () => replaceDocument(async () => ""));
@@ -267,7 +275,7 @@
       if (result.canceled) return;
       state.savedText = snapshot;
       showToast(window.SkySpellI18n.t("fileSaved"));
-    } catch (error) { setStatus(error.message, "error"); }
+    } catch (error) { showError(error); }
     finally { state.documentBusy = false; }
   });
 

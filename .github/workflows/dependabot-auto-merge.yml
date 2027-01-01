@@ -1,8 +1,10 @@
 name: Dependabot auto-merge
 
 # 메타데이터만 사용한다. PR 코드 checkout/실행을 추가하지 않는다.
+# GitHub는 2026-12-02부터 공개 저장소의 pull_request_target을 기본 차단한다.
+# Dependabot의 pull_request 실행은 아래 permissions로 필요한 쓰기 권한만 받는다.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main, master]
 
 permissions:

@@ -9,6 +9,8 @@ const { buildMenu } = require("./menu");
 const { setupAutoUpdater } = require("./updater");
 const { t } = require("./i18n");
 const spellChecker = require("./spellChecker");
+const { decodeText } = require("./textDecoder");
+const { trackWindowBounds } = require("./window-state");
 
 const appIconPng = path.join(__dirname, "..", "..", "assets", "icons", "512x512.png");
 
@@ -55,15 +57,7 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(__dirname, "..", "renderer", "index.html"));
 
-  const persistBounds = () => {
-    if (!mainWindow) return;
-    const maximized = mainWindow.isMaximized();
-    const b = mainWindow.getNormalBounds();
-    store.set("windowBounds", { ...b, maximized });
-  };
-  mainWindow.on("resize", persistBounds);
-  mainWindow.on("move", persistBounds);
-  mainWindow.on("close", persistBounds);
+  trackWindowBounds(mainWindow, store);
 
   buildMenu(mainWindow, locale);
   updater = setupAutoUpdater(mainWindow, locale);
@@ -111,8 +105,8 @@ ipcMain.handle("dialog:open-text-file", async () => {
   if (result.canceled || result.filePaths.length === 0) return { canceled: true };
 
   const filePath = result.filePaths[0];
-  const content = fs.readFileSync(filePath, "utf-8");
-  return { canceled: false, filePath, fileName: path.basename(filePath), content };
+  const { text } = decodeText(await fs.promises.readFile(filePath));
+  return { canceled: false, filePath, fileName: path.basename(filePath), content: text };
 });
 
 ipcMain.handle("dialog:save-text-file", async (_event, { defaultName, content }) => {
@@ -123,7 +117,7 @@ ipcMain.handle("dialog:save-text-file", async (_event, { defaultName, content })
   });
   if (result.canceled || !result.filePath) return { canceled: true };
 
-  fs.writeFileSync(result.filePath, content, "utf-8");
+  await fs.promises.writeFile(result.filePath, content, "utf-8");
   return { canceled: false, filePath: result.filePath };
 });
 
